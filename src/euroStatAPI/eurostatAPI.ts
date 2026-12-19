@@ -17,10 +17,24 @@ export class EuroStatAPI {
     const idValue = response.id[1]
     const dimensionKey = idValue as keyof typeof response.dimension;
     const labels: string[] = Object.values(response.dimension[dimensionKey].category.label)
-    // console.log(labels)
     const years:string[] = Object.values(response.dimension.time.category.label)
+    const flatIndexHelper = (dimension: any) => {
+        let returnFlatIndex: number = 1
+        let flagIsGeo = false
+        let stopHereIndex: number = 1
+        response.id.forEach((responseValue: string, responseIndex: number) => {
+            if (responseValue == dimension && !flagIsGeo) {
+                 stopHereIndex = responseIndex
+                 flagIsGeo = true
+            }
+            if (flagIsGeo && responseIndex > stopHereIndex) {
+                returnFlatIndex *= response.size[responseIndex]
+            }
+        })
+        return returnFlatIndex
+    }
     console.log(years)
-    const value:number[] = Object.values(response.value)
+    // const value:number[] = Object.values(response.value)
     const labelOrYears = labels.every( v => v === labels[0] ) ? years : labels
 
     console.log("ID:", response.id);
@@ -33,7 +47,7 @@ for (const dimension of response.id) {
     );
 }
 
-const valArray: number[] = Object.values(value).map((entry) => Number(entry ?? 0));
+// const valArray: number[] = Object.values(value).map((entry) => Number(entry ?? 0));
 type labelOrYears = { [labelorYears: string]: number };
 type EuroStatResult = {
   [country: string]: labelOrYears | string
@@ -48,10 +62,10 @@ let valueIndex = 0
 countries.forEach((country, index) => {
   const countryData: labelOrYears = result[country] as labelOrYears ?? {};
   result[country] = countryData;
-  valueIndex = index
+  valueIndex = index * flatIndexHelper("geo")
   labelOrYears.forEach((label: string) => {
-    countryData[label] = valArray[valueIndex] ?? 0;
-    valueIndex+=countries.length 
+   countryData[label] = Number(response.value[String(valueIndex)] ?? 0);
+    valueIndex+= flatIndexHelper(dimensionKey)
   });
 });
 

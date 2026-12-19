@@ -1,16 +1,24 @@
+import { GraphState } from "./stateManagement";
 interface GroqRequest {
     model: string;
     messages?: any[];
     stream: boolean;
     reasoning_format: string;
-    max_tokens: number;
+    max_completion_tokens: number;
 }
 interface GeminiRequest {
     model: string;
-    messages?: any[];
-    stream: false;
-    max_completion_tokens: number;
-    "x-goog-api-key"?: string;
+    stream?: boolean;
+    max_completion_tokens?: number;
+    extra_body?: {
+        google?: {
+            thinking_config?: {
+                thinking_level?: "minimal" | "low" | "medium" | "high";
+                include_thoughts?: boolean;
+            };
+        };
+    };
+    [key: string]: unknown;
 }
 interface openrouterRequest {
     model: string;
@@ -26,7 +34,7 @@ export declare const openrouterObject: openrouterRequest;
 export declare const ollamaContentPath: (data: any) => Promise<any>;
 export declare const geminiContentPath: (data: any) => Promise<any>;
 export declare const openrouterContentPath: (data: any) => Promise<any>;
-export declare const writerMessage: {
+export declare const writerMessage: (state: GraphState) => {
     role: string;
     content: string;
 };

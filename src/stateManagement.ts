@@ -4,20 +4,25 @@ import {qwen2bObject, geminiObject, ollamaContentPath, geminiContentPath, openro
 require('dotenv').config()
 
 export interface GraphState {
-    statistics: Array<Record<string, unknown>> | Record<string, unknown>;
+    statistics: Array<Record<string, unknown>> | Record<string, unknown> | Record<string, unknown>[][];
     analysis: string;
-    userQuestion: string;
+    userQuestion: string[]
     // isQuestionRelevantToStatistics: "plannerService" | "writer"
     isQuestionRelevantToGraph: boolean
     decision: "reuse" | "fetch"  | "invalid",
     error?: string;
+    keysDontMatch: boolean;
+    plannerValidator: {}
     plannerResponse: {
-    countries?: string[];
-    years?: (number | string | number[])[];
-    metrics?: string[];
-    reason?: string;
-    valid?: boolean;
-    }
+    reuseFetch?: "reuse" | "fetch" | "invalid";
+    jsonWithStatisticsData: {
+        countries?: string[];
+        years?: (number | string | number[])[];
+        metrics?: string[];
+        reason?: string;
+        valid?: boolean;
+    };
+}
 }   
 
 export function shouldContinue(state: GraphState) {
@@ -35,9 +40,12 @@ export const graphStateChannelsChannels: StateGraphArgs<GraphState>["channels"] 
     reducer: (_, newAnalysis) => newAnalysis,
     default: () => ""
 },
-  userQuestion: {
-    reducer: (_, newUserQuestion) => newUserQuestion,
-    default: () => ""
+userQuestion: {
+    reducer: (currentQuestions, newQuestion) =>
+        typeof newQuestion === "string"
+            ? [...(currentQuestions ?? []), newQuestion].slice(-2)
+            : currentQuestions ?? [],
+    default: () => []
 },
    isQuestionRelevantToGraph: {
     reducer: (_, newIsQuestionRelevantToGraph: boolean) => newIsQuestionRelevantToGraph,
@@ -49,11 +57,21 @@ decision: {
 },
 plannerResponse: {
     reducer: (_, newPlannerResponse: any) => newPlannerResponse,
-    default: () => ({})
+    default: () => ({
+        jsonWithStatisticsData: {}
+    })
 },
 error: {
     reducer: (_, newError: string) => newError,
     default: () => ""   
+},
+keysDontMatch: {
+    reducer: (_, newKeysDontMatch: boolean) => newKeysDontMatch,
+    default: () => false
+},
+plannerValidator: {
+    reducer: (_, newPlannerValidator: any) => newPlannerValidator,
+    default: () => ({}) 
 }
 }
 export const basicAgentCall = async (agentMessage: any, state?: Partial<GraphState>, agentObject?: any, contentPath?: (data: any) => string | Promise<string>, agentProdEndpoint?: string, apiKey?: string) => {
@@ -79,6 +97,10 @@ export const basicAgentCall = async (agentMessage: any, state?: Partial<GraphSta
             console.dir(data, { depth: null });
             const content = await contentPath?.(data);
             console.log("GEMINI EXTRACTED CONTENT:", content);
+            console.log(
+  "GEMINI THOUGHTS:",
+  data?.candidates?.[0]?.content?.parts?.filter((part: any) => part.thought)
+);
             console.log(data?.choices?.[0].finish_reason)
 
             // const rawContent = data.choices?.[0]?.message?.content ?? data.message?.content ?? "";
@@ -91,31 +113,68 @@ export const basicAgentCall = async (agentMessage: any, state?: Partial<GraphSta
 }
 
 export async function contextLoader(state: GraphState, config: any){
-
-       return {
-    statistics: state.statistics || {},
-    analysis: state.analysis || "",
-    userQuestion: state.userQuestion,
-    decision: state.decision 
+ 
+        if (new Set(state.userQuestion).size === state.userQuestion.length) {  
+        return {
+        userQuestion: state.userQuestion,
+        decision: state.decision,
+        plannerResponse: {
+            ...state.plannerResponse,
+            reuseFetch: "fetch",
+        },
+        analysis: ""
+    }
 }
+        else {
+            return {
+                 userQuestion: state.userQuestion,
+        decision: state.decision,
+        analysis: ""
+        }
+    };
 }
 
 export async function writer(state: GraphState) {
+    console.log("WRITER EXECUTION:", Date.now());
+    console.log("WRITER THREAD:", state.userQuestion);
     console.log(state.statistics)
     console.log("writer is being run")
-    qwen2bObject["messages"] = [writerMessage, {role: "user", content: JSON.stringify(state.statistics)}];
+    qwen2bObject["messages"] = [writerMessage(state), {role: "user", content: JSON.stringify(state.statistics)}];
     // qwen2bObject["messages"] = [writerMessage, {role: "user", content: userContent(state)}]; 
     console.log(state)
     console.log(qwen2bObject)
-    const writerResponse = await basicAgentCall(writerMessage, state, qwen2bObject, ollamaContentPath, process.env.ProdGroqEndpoint, process.env.GROQ_API_KEY);    
-    // console.log(writerResponse)
     if (state.decision === "invalid") {
-       throw state.plannerResponse.reason || "Invalid planner response";
-    }
+    const validationReason =
+        state.plannerResponse.jsonWithStatisticsData?.valid === false
+            ? state.plannerResponse.jsonWithStatisticsData.reason
+            : "";
+
+    const datasetReason =
+        state.plannerResponse.reuseFetch === "invalid" && state.keysDontMatch === false
+            ? "keysDontMatch"
+            : "";
+    console.log("check writer")
+    console.log("reuseFetch:", state.plannerResponse.reuseFetch);
+    console.log("keysDontMatch:", state.keysDontMatch);
+    console.log(validationReason)
+    console.log(datasetReason)
+    console.log(state.plannerResponse.jsonWithStatisticsData.reason)
+
+    const reason = [validationReason, datasetReason].filter(Boolean).join(", ");
+    
+
+    throw reason || "Invalid planner response";
+}
+    console.log("agent call in writer")
+    const writerResponse = await basicAgentCall(writerMessage(state), state, qwen2bObject, ollamaContentPath, process.env.ProdGroqEndpoint, process.env.GROQ_API_KEY);    
+    // console.log(writerResponse)
+    console.log("=== Writer Response ===");
+    console.log(state.keysDontMatch)
     return {
         analysis: writerResponse.analysis,
         // isQuestionRelevantToStatistics: state.isQuestionRelevantToStatistics,
-        userQuestion: state.userQuestion
+        userQuestion: state.userQuestion,
+        keysDontMatch: state.keysDontMatch
     }
 }
     

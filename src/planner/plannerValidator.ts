@@ -2,12 +2,13 @@ import {checkResponseMethod } from "./agentCall";
 import { parse } from 'numbers-from-words';
 import wordsToNumbers from 'words-to-numbers';
 import type { GraphState } from '../stateManagement';
-import { plannerServiceWithValidation } from "./plannerIEuroStatIntegration";
+// import { plannerServiceWithValidation } from "./plannerIEuroStatIntegration";
 
 export const plannerService = async (state: GraphState) => {
+    console.log("keysDontMatchTop:", state.keysDontMatch);
     const MaximumCountriesSpecification = {
     check: (jsonReturnedByAgent:typeof state.plannerResponse | undefined) => {
-        const count = jsonReturnedByAgent?.countries?.length ?? 0;
+        const count = jsonReturnedByAgent?.jsonWithStatisticsData?.countries?.length ?? 0;
         console.log("=== Countries from Agent Response ===");
         console.log(count)
         return count < 3;
@@ -16,7 +17,7 @@ export const plannerService = async (state: GraphState) => {
 
 const MinimumYearSpecification = {
       check: (jsonReturnedByAgent: typeof state.plannerResponse | undefined) => {
-        const rawYears = jsonReturnedByAgent?.years ?? [];
+        const rawYears = jsonReturnedByAgent?.jsonWithStatisticsData?.years ?? [];
         console.log("=== Years from Agent Response ===");
         console.log(rawYears);
 
@@ -30,7 +31,7 @@ const MinimumYearSpecification = {
 
 const MetricExistsSpecification = {
     check: (jsonReturnedByAgent: typeof state.plannerResponse | undefined) => {
-        return (jsonReturnedByAgent?.metrics?.length ?? 0) > 0;
+        return (jsonReturnedByAgent?.jsonWithStatisticsData?.metrics?.length ?? 0) > 0;
     }
 };
 
@@ -42,7 +43,7 @@ const MetricExistsSpecification = {
         reason: "No valid response from agent."
     };
     const jsonNormalizer = (jsonToUse: typeof state.plannerResponse) => {
-        jsonToUse.years?.forEach((val, index, arr) => {
+        jsonToUse.jsonWithStatisticsData?.years?.forEach((val, index, arr) => {
             if (typeof val === "string" && (val.includes("last") || val.includes("previous")
             || val.includes("past") )) {
             console.log(val)
@@ -80,67 +81,31 @@ const MetricExistsSpecification = {
             }
         });
     }
+    console.log("Years after normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
     console.log("jsonReturnedByAgent")
     console.log(jsonReturnedByAgent)
+        console.log("Years before normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
     jsonNormalizer(jsonReturnedByAgent)
+    console.log("Years after normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
+
     const plannerValidator = {
     "numberOfCountries": MaximumCountriesSpecification.check(jsonReturnedByAgent), 
     "minimumYear": MinimumYearSpecification.check(jsonReturnedByAgent), 
-    "metricExists": MetricExistsSpecification.check(jsonReturnedByAgent)
+    "metricExists": MetricExistsSpecification.check(jsonReturnedByAgent),
+    "keysDontMatch": state.keysDontMatch === true
 }
-    const failedRules = Object.entries(plannerValidator).filter(([, passed]) => !passed);
-    if (failedRules.length > 0) {
-    jsonReturnedByAgent.valid = false;
-    jsonReturnedByAgent.reason = "Invalid plannerValidator: " + failedRules.map(([rule]) => rule).join(", ");
-}
-else {
-    jsonReturnedByAgent.valid = true;
-    jsonReturnedByAgent.reason = "Valid plannerValidator";
-}
-    console.log("=== Planner Validator Results ===");
-    console.log(state.decision)
-    console.log("reason")
-    console.log(jsonReturnedByAgent)
-    if (jsonReturnedByAgent.valid) {
-    if (state.decision === "fetch"  || state.statistics.length === 0) {
-        console.log("CURRENT QUESTION:", state.userQuestion);
-        console.log("CURRENT DECISION:", state.decision);
-        console.log("EXISTING STATISTICS:", JSON.stringify(state.statistics));
-    const plannerValidation = await plannerServiceWithValidation(jsonReturnedByAgent, state);
-    console.log("PLANNER VALIDATION RESULT:", JSON.stringify(plannerValidation, null, 2));
-    // console.log(plannerValidation)
-    state.decision = "reuse"
-    return {
-        statistics: plannerValidation.statistics,
-        userQuestion: plannerValidation.userQuestion,
-        decision: state.decision,
-        analysis: state.analysis,
-        plannerResponse: jsonReturnedByAgent
-    }
-}
-else {
-    console.log("DECISION BEFORE FETCH/REUSE:", state.decision);
-    console.log("PLANNER COUNTRIES:", jsonReturnedByAgent.countries);
-    console.log(
-  "EXISTING STATISTICS:",
-  JSON.stringify(state.statistics)
-);
-    return { 
-        statistics: state.statistics,
-        analysis: state.analysis,
-        userQuestion: state.userQuestion,    
-        decision: state.decision,
-    }
-}
-}
-else {
-    state.decision = "invalid"
-   return {
-    userQuestion: state.userQuestion,
-    statistics: state.statistics,
-    decision: state.decision,
-    analysis: state.analysis,
-    plannerResponse: jsonReturnedByAgent
-   }
-}
+    console.log("=== Planner Validator ===");
+    console.log(plannerValidator)
+return {
+    plannerValidator,
+    plannerResponse: {
+        ...jsonReturnedByAgent,
+        reuseFetch: state.plannerResponse.reuseFetch === "reuse" && new Set(state.userQuestion).size === state.userQuestion.length
+            ? "reuse"
+            : jsonReturnedByAgent.reuseFetch,
+    },
+     decision: state.plannerResponse.reuseFetch === "reuse"
+     ?  "reuse"
+        : state.decision
+};
 }

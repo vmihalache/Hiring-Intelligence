@@ -21,8 +21,10 @@ exports.graphStateChannelsChannels = {
         default: () => ""
     },
     userQuestion: {
-        reducer: (_, newUserQuestion) => newUserQuestion,
-        default: () => ""
+        reducer: (currentQuestions, newQuestion) => typeof newQuestion === "string"
+            ? [...(currentQuestions ?? []), newQuestion].slice(-2)
+            : currentQuestions ?? [],
+        default: () => []
     },
     isQuestionRelevantToGraph: {
         reducer: (_, newIsQuestionRelevantToGraph) => newIsQuestionRelevantToGraph,
@@ -34,11 +36,21 @@ exports.graphStateChannelsChannels = {
     },
     plannerResponse: {
         reducer: (_, newPlannerResponse) => newPlannerResponse,
-        default: () => ({})
+        default: () => ({
+            jsonWithStatisticsData: {}
+        })
     },
     error: {
         reducer: (_, newError) => newError,
         default: () => ""
+    },
+    keysDontMatch: {
+        reducer: (_, newKeysDontMatch) => newKeysDontMatch,
+        default: () => false
+    },
+    plannerValidator: {
+        reducer: (_, newPlannerValidator) => newPlannerValidator,
+        default: () => ({})
     }
 };
 const basicAgentCall = async (agentMessage, state, agentObject, contentPath, agentProdEndpoint, apiKey) => {
@@ -55,6 +67,7 @@ const basicAgentCall = async (agentMessage, state, agentObject, contentPath, age
         console.dir(data, { depth: null });
         const content = await contentPath?.(data);
         console.log("GEMINI EXTRACTED CONTENT:", content);
+        console.log("GEMINI THOUGHTS:", data?.candidates?.[0]?.content?.parts?.filter((part) => part.thought));
         console.log(data?.choices?.[0].finish_reason);
         // const rawContent = data.choices?.[0]?.message?.content ?? data.message?.content ?? "";
         return {
@@ -66,29 +79,61 @@ const basicAgentCall = async (agentMessage, state, agentObject, contentPath, age
 };
 exports.basicAgentCall = basicAgentCall;
 async function contextLoader(state, config) {
-    return {
-        statistics: state.statistics || {},
-        analysis: state.analysis || "",
-        userQuestion: state.userQuestion,
-        decision: state.decision
-    };
+    if (new Set(state.userQuestion).size === state.userQuestion.length) {
+        return {
+            userQuestion: state.userQuestion,
+            decision: state.decision,
+            plannerResponse: {
+                ...state.plannerResponse,
+                reuseFetch: "fetch",
+            },
+            analysis: ""
+        };
+    }
+    else {
+        return {
+            userQuestion: state.userQuestion,
+            decision: state.decision,
+            analysis: ""
+        };
+    }
+    ;
 }
 async function writer(state) {
+    console.log("WRITER EXECUTION:", Date.now());
+    console.log("WRITER THREAD:", state.userQuestion);
     console.log(state.statistics);
     console.log("writer is being run");
-    agentData_1.qwen2bObject["messages"] = [agentData_1.writerMessage, { role: "user", content: JSON.stringify(state.statistics) }];
+    agentData_1.qwen2bObject["messages"] = [(0, agentData_1.writerMessage)(state), { role: "user", content: JSON.stringify(state.statistics) }];
     // qwen2bObject["messages"] = [writerMessage, {role: "user", content: userContent(state)}]; 
     console.log(state);
     console.log(agentData_1.qwen2bObject);
-    const writerResponse = await (0, exports.basicAgentCall)(agentData_1.writerMessage, state, agentData_1.qwen2bObject, agentData_1.ollamaContentPath, process.env.ProdGroqEndpoint, process.env.GROQ_API_KEY);
-    // console.log(writerResponse)
     if (state.decision === "invalid") {
-        throw state.plannerResponse.reason || "Invalid planner response";
+        const validationReason = state.plannerResponse.jsonWithStatisticsData?.valid === false
+            ? state.plannerResponse.jsonWithStatisticsData.reason
+            : "";
+        const datasetReason = state.plannerResponse.reuseFetch === "invalid" && state.keysDontMatch === false
+            ? "keysDontMatch"
+            : "";
+        console.log("check writer");
+        console.log("reuseFetch:", state.plannerResponse.reuseFetch);
+        console.log("keysDontMatch:", state.keysDontMatch);
+        console.log(validationReason);
+        console.log(datasetReason);
+        console.log(state.plannerResponse.jsonWithStatisticsData.reason);
+        const reason = [validationReason, datasetReason].filter(Boolean).join(", ");
+        throw reason || "Invalid planner response";
     }
+    console.log("agent call in writer");
+    const writerResponse = await (0, exports.basicAgentCall)((0, agentData_1.writerMessage)(state), state, agentData_1.qwen2bObject, agentData_1.ollamaContentPath, process.env.ProdGroqEndpoint, process.env.GROQ_API_KEY);
+    // console.log(writerResponse)
+    console.log("=== Writer Response ===");
+    console.log(state.keysDontMatch);
     return {
         analysis: writerResponse.analysis,
         // isQuestionRelevantToStatistics: state.isQuestionRelevantToStatistics,
-        userQuestion: state.userQuestion
+        userQuestion: state.userQuestion,
+        keysDontMatch: state.keysDontMatch
     };
 }
 //# sourceMappingURL=stateManagement.js.map

@@ -6,10 +6,12 @@ import { StateGraph } from '@langchain/langgraph';
 import { GraphState } from '../stateManagement';
 
 
-export const plannerServiceWithValidation = async (plannerResult: any, state: GraphState) => {
+export const plannerServiceWithValidation = async (state: GraphState) => {
+    console.log("keysDontMatchPlannerValidation:", state.keysDontMatch);
+    console.log(state.keysDontMatch)
     
     console.log("KEYWORDS CURRENT STATE:", JSON.stringify(empliymentDataSets.keywords));
-    const metricsArray = await plannerResult.metrics;
+    const metricsArray = state.plannerResponse.jsonWithStatisticsData?.metrics;
 
     JSON.stringify(empliymentDataSets.keywords).split(",").map(el => {
         console.log(el.trim().toLowerCase())
@@ -26,37 +28,53 @@ export const plannerServiceWithValidation = async (plannerResult: any, state: Gr
 //    JSON.stringify(empliymentDataSets.keywords).split(",").some(a2 => a1.trim().toLowerCase() == a2.trim().toLowerCase())
 // );
 
-   let euroStatParamaters = plannerResult.countries?.map((country: string) => `&geo=${countryToAlpha2(country)}`) ?? [];
-   let euroStatYears = plannerResult.years?.map((year: number) => `&time=${year}`) ?? [];
+   let euroStatParamaters = state.plannerResponse.jsonWithStatisticsData?.countries?.map((country: string) => `&geo=${countryToAlpha2(country)}`) ?? [];
+   let euroStatYears = state.plannerResponse.jsonWithStatisticsData?.years?.map((year) => `&time=${year as number}`) ?? [];
    euroStatParamaters = [...euroStatParamaters, ...euroStatYears]
    console.log(euroStatParamaters.join(""))
-   console.log(matchingMetricKeywords)
+   console.log("matchingMetricKeywords", matchingMetricKeywords)
    const euroStatResult : any = []
 
     const getEuRoStatData = async (dataset: any) => {
-    const shuffleArray = Object.keys(dataset).sort(() => Math.random() - 0.5);
-    const euroStatResult = Array.from(shuffleArray.slice(0, 3)).filter((keyFilter) => keyFilter !="keywords").map(key => {
+    const shuffleArray = Object.keys(dataset).filter((keyFilter) => keyFilter !="keywords").sort(() => Math.random() - 0.5);
+    const euroStatResult = Array.from(shuffleArray.slice(0, 2)).map(key => {
                 let euroStatParamatersLocal = euroStatParamaters.slice()
                 const splitKey = key.split("")
                 if (splitKey[splitKey.length - 1] === "Q") {
                 splitKey.splice(-2)
                 euroStatParamatersLocal[euroStatParamatersLocal.length - 1] += "-Q1" 
                 console.log("euroStatParamaters1", euroStatParamatersLocal)
-                console.log("whatToRemove",  euroStatParamatersLocal[euroStatParamatersLocal.length - 1].split("-")[0])
+                // console.log("whatToRemove",  euroStatParamatersLocal?[euroStatParamatersLocal.length - 1].split("-")[0])
                 console.log("euroStatParamaters2", euroStatParamatersLocal)
             }
-            const euroStatAPI = new EuroStatAPI(euroStatParamatersLocal.join(""), splitKey.join(""));
+            const euroStatAPI = new EuroStatAPI(euroStatParamatersLocal, splitKey.join(""));
+
             return euroStatAPI.euroStatApiResponse();
         })
         return await Promise.all(euroStatResult)
     }     
     const getDataResult = []
-    if (matchingMetricKeywords(empliymentDataSets) && matchingMetricKeywords(empliymentDataSets).length > 0) {
+    const employmentMatches = matchingMetricKeywords(empliymentDataSets) ?? [];
+    const itMatches = matchingMetricKeywords(itDataSets) ?? [];
+
+     if (state.decision == "reuse") {
+        return {
+            keysDontMatch: state.keysDontMatch
+        }
+    }
+    
+    if (employmentMatches.length > 0  && state.decision === "fetch" ) {
         getDataResult.push(getEuRoStatData(empliymentDataSets))
     }
-    if (matchingMetricKeywords(itDataSets) && matchingMetricKeywords(itDataSets).length > 0) {
+    if (itMatches.length > 0  && state.decision === "fetch" ) {
         getDataResult.push(getEuRoStatData(itDataSets))
-    }  
+    }
+    console.log("getDataResult", getDataResult)
+    console.log(state.plannerResponse.jsonWithStatisticsData?.metrics)
+    console.log("employmentMatches", employmentMatches)
+    console.log("itMatches", itMatches)
+    console.log(state.plannerResponse)
+    if (getDataResult.length > 0) {
     const dataGatheringResults = await Promise.all(getDataResult)
     console.log("numberOfTimesRun")
     console.log("euroStatResult length before return:", euroStatResult.length);
@@ -67,7 +85,27 @@ export const plannerServiceWithValidation = async (plannerResult: any, state: Gr
      return {
        statistics: dataGatheringResults,
         userQuestion: state.userQuestion,
-    };
-    
+         decision: state.decision,
+        plannerValidator: {
+    ...state.plannerValidator,
+        },
+    plannerResponse: {
+     ...state.plannerResponse,
+        reuseFetch: "reuse"
+}    
+     }
+}
+else {
+    console.log("No matching metrics found in the planner response. Returning empty statistics.");
+    console.log("keysDontMatch:", state.keysDontMatch);
+    return {
+       plannerResponse: state.plannerResponse,
+         decision: state.decision,
+      plannerValidator: {
+    ...state.plannerValidator,
+    keysDontMatch: false
+}
+}
+}
 }
 

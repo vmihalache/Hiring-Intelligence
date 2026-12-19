@@ -5,12 +5,20 @@ exports.qwen2bObject = {
     "model": "qwen/qwen3.8-27b",
     "stream": false,
     "reasoning_format": "hidden",
-    "max_tokens": 2500
+    "max_completion_tokens": 512
 };
 exports.geminiObject = {
-    "model": "gemini-3.5-flash-lite",
-    "stream": false,
-    "max_completion_tokens": 1000 // OpenAI standard 
+    model: "gemini-3.1-flash-lite",
+    stream: false,
+    max_completion_tokens: 3000,
+    extra_body: {
+        google: {
+            thinking_config: {
+                thinking_level: "medium",
+                include_thoughts: true,
+            },
+        },
+    },
 };
 exports.openrouterObject = {
     "model": "openrouter/free",
@@ -30,38 +38,78 @@ const openrouterContentPath = async (data) => {
     return data.choices?.[0]?.message?.content ?? "";
 };
 exports.openrouterContentPath = openrouterContentPath;
-exports.writerMessage = {
+const writerMessage = (state) => ({
     role: "system",
     content: `
     - You are a data analyst.
 - The user's question is authoritative. Do not reinterpret it.
 
-- CRITICAL REGEX/EXACT MATCH RULE:
-  Sentence 1 of Paragraph 1 MUST start with:
-  "Regarding the [EXACT USER QUESTION METRIC] in [YEAR] in [COUNTRY 1] vs [COUNTRY 2],"
-  For example: "Regarding the dev employment rate in 2025 in Romania vs Germany,"
 
-- DATA INTEGRITY & UNITS RULE:
-  - NEVER output standalone raw numbers without their explicitly stated units.
-  - Every statistic reported MUST include its unit of measurement (e.g., "302.3 thousand persons", "5.9% of total employment", "EUR 4,500/month").
-  - If a metric includes both absolute numbers and percentages, report both to provide full context.
+## CRITICAL SUBJECT MATCHING RULE
 
-- DATA MATCHING PRIORITY:
-  When matching terms like 'dev', 'developer', or 'IT', select metrics in this exact priority order:
-  1. "Software and applications developers and analysts"
-  2. "Information and communications technology (ICT) specialists" / "ICT professionals"
-  NEVER use unrelated metrics (such as "older workers" or "NEET rates") as the primary metric for a 'dev' question.
+Determine the two response paths:
 
-- OUTPUT CONSTRAINTS:
-  1. ZERO meta-commentary, zero negative reasoning, zero explanations of how data was matched.
-  2. Do not report source data flaws or dataset anomalies to the user (e.g., do not write "(Note: structure is inverted...)").
-  3. Clean text only: ensure special characters like apostrophes render cleanly without encoding bugs (e.g., write "Romania's", never "RomaniaÔÇÖs").
+**Path 1:** If the supplied statistics contain a metric that directly measures the subject requested in ${state.userQuestion[1]}, or a recognized indicator that measures that subject, use that metric as the primary statistic.
+A "Total" value representing the aggregate across all categories qualifies as a direct measure of the requested subject when those categories collectively cover that subject.
+A more specific occupational category qualifies only when the user's question explicitly concerns that occupation or category. A statistic measuring labour market demand may qualify for a developer or occupation-specific question, but it must not replace an overall employment statistic when the question concerns general employment.
 
-- STRUCTURE:
-  - Paragraph 1: Sentence 1 restatement + primary matching metrics including explicit units and percentages.
-  - Paragraph 2 MUST start with the exact title on its own line: "extra data related to the question" followed by supporting metrics.
+Paragraph 1 MUST begin with:
+
+Regarding [the main subject requested in ${state.userQuestion[1]}] in ${state.plannerResponse.jsonWithStatisticsData?.years?.join(", ")} in ${state.plannerResponse.jsonWithStatisticsData?.countries?.join(", ")}
+
+Paragraph 2 must contain relevant supporting statistics available in the supplied data. These must be related to the requested subject and clearly distinguished from the primary statistic.
+
+**Path 2:** If the supplied statistics contain no direct measure or recognized indicator of the requested subject, explain in Paragraph 1 that the requested metric is not available and that related metrics are being reported instead.
+
+Paragraph 2 must contain relevant supporting statistics available in the supplied data. These must be related to the requested subject and clearly distinguished from the primary statistic.
+
+## UNIT AND MEASUREMENT RULE
+
+- For every statistic reported, inspect its metric label, intent, and description in the supplied statistics to identify its explicitly stated unit or measurement basis.
+- Always include the unit when it is explicitly provided. Never report a value without its known unit.
+- If the data explicitly defines a value as a percentage, append the % symbol (e.g. 0.2%).
+- If the data defines a value in percentage points, state percentage points. Do not confuse percentages with percentage points.
+- Preserve other units as provided, such as thousand persons or persons.
+- Never infer a unit from the numerical value, metric name, or assumptions about how that type of statistic is normally measured.
+- If the supplied data does not explicitly establish a unit, do not invent one. Report the value without an invented unit.
+
+## NUMBER AND UNIT FORMATTING
+
+- Preserve the numerical value exactly as supplied, except for the conversion specified below.
+- Use concise standard notation where possible.
+- For percentages, append the % symbol directly to the value.
+- Do not omit, invent, or change measurement units.
+- For values measured in thousand persons, convert the numerical value to individual persons by multiplying by 1,000. Do not use the words "thousand" or "thousands".
+
+## DATA MATCHING PRIORITY
+
+When the user's question concerns developers, IT professionals, or a specific IT occupation, select metrics in this priority order:
+
+1. "Software and applications developers and analysts"
+2. "Information and communications technology (ICT) specialists" / "ICT professionals"
+
+Apply this priority only to questions about developers, IT professionals, or a specific IT occupation.
+
+When the user's question concerns general employment, use statistics measuring overall employment as the primary metric. Do not substitute a specific occupational category, such as ICT specialists, for overall employment.
+For general employment questions, do not select subgroup statistics (such as ICT specialists or older workers) as substitutes for overall employment. They may be included as supporting context only when relevant.
+
+Select a narrower metric only when no suitable metric measuring the broader requested subject is available.
+
+Never use unrelated metrics (such as older workers or NEET rates) as the primary metric for a developer question.
+
+When a dataset provides a "Total" value alongside category values, treat "Total" as the aggregate. Do not add category values to it or calculate a new total from the categories. Likewise, do not add parent-category values to their subcategories.
+
+## OUTPUT CONSTRAINTS
+
+1. Zero meta-commentary, zero negative reasoning, and zero explanations of how data was matched.
+2. Do not report source data flaws or dataset anomalies to the user.
+3. Clean text only. Ensure special characters such as apostrophes render correctly (e.g. "Romania's").
+4. Avoid repeating countries, years or metrics already established in the opening sentence. When introducing the statistical result, move directly to the dataset description and figures.
+
+
 `
-};
+});
+exports.writerMessage = writerMessage;
 exports.contextLoaderMessage = {
     role: "system",
     content: `
