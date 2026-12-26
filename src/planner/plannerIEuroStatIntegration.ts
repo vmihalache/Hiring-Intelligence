@@ -7,15 +7,15 @@ import { GraphState } from '../stateManagement';
 
 
 export const plannerServiceWithValidation = async (state: GraphState) => {
-    console.log("keysDontMatchPlannerValidation:", state.keysDontMatch);
+    console.log("keysDontMatch At the beginning of PlannerServiceValidation:", state.keysDontMatch);
     console.log(state.keysDontMatch)
     
-    console.log("KEYWORDS CURRENT STATE:", JSON.stringify(empliymentDataSets.keywords));
+    // console.log("KEYWORDS CURRENT STATE:", JSON.stringify(empliymentDataSets.keywords));
     const metricsArray = state.plannerResponse.jsonWithStatisticsData?.metrics;
 
-    JSON.stringify(empliymentDataSets.keywords).split(",").map(el => {
-        console.log(el.trim().toLowerCase())
-    })
+    // JSON.stringify(empliymentDataSets.keywords).split(",").map(el => {
+    //     console.log(el.trim().toLowerCase())
+    // })
      const matchingMetricKeywords = (dataSetObject: { keywords?: string[] }) => {
         return metricsArray?.filter((a1: string) =>
             dataSetObject.keywords?.[0]?.split(",").some(
@@ -31,8 +31,8 @@ export const plannerServiceWithValidation = async (state: GraphState) => {
    let euroStatParamaters = state.plannerResponse.jsonWithStatisticsData?.countries?.map((country: string) => `&geo=${countryToAlpha2(country)}`) ?? [];
    let euroStatYears = state.plannerResponse.jsonWithStatisticsData?.years?.map((year) => `&time=${year as number}`) ?? [];
    euroStatParamaters = [...euroStatParamaters, ...euroStatYears]
-   console.log(euroStatParamaters.join(""))
-   console.log("matchingMetricKeywords", matchingMetricKeywords)
+//    console.log(euroStatParamaters.join(""))
+//    console.log("matchingMetricKeywords", matchingMetricKeywords)
    const euroStatResult : any = []
 
     const getEuRoStatData = async (dataset: any) => {
@@ -58,6 +58,7 @@ export const plannerServiceWithValidation = async (state: GraphState) => {
     const itMatches = matchingMetricKeywords(itDataSets) ?? [];
 
      if (state.decision == "reuse") {
+        console.log(" in PlannerServiceValidation if decision is reuse we return keysDontMatch: state.keysDontMatch ")
         return {
             keysDontMatch: state.keysDontMatch
         }
@@ -69,23 +70,26 @@ export const plannerServiceWithValidation = async (state: GraphState) => {
     if (itMatches.length > 0  && state.decision === "fetch" ) {
         getDataResult.push(getEuRoStatData(itDataSets))
     }
-    console.log("getDataResult", getDataResult)
-    console.log(state.plannerResponse.jsonWithStatisticsData?.metrics)
-    console.log("employmentMatches", employmentMatches)
-    console.log("itMatches", itMatches)
+    // console.log("getDataResult", getDataResult)
+    // console.log(state.plannerResponse.jsonWithStatisticsData?.metrics)
+    // console.log("employmentMatches", employmentMatches)
+    // console.log("itMatches", itMatches)
+    console.log("plannserResponse in PlannerServiceValidation after  getDataResult.push")
     console.log(state.plannerResponse)
     if (getDataResult.length > 0) {
     const dataGatheringResults = await Promise.all(getDataResult)
-    console.log("numberOfTimesRun")
-    console.log("euroStatResult length before return:", euroStatResult.length);
+    // console.log("numberOfTimesRun")
+    // console.log("euroStatResult length before return:", euroStatResult.length);
     // console.log("euroStatResult2", getDataResult)
     console.log("euroStatResult2", JSON.stringify(dataGatheringResults, null, 2));
 
     //  qwen2bObject["messages"] = [writerMessage, {role: "user", content: JSON.stringify(euroStatResult)}];
+    console.log("return in PlannerServiceValidation after  getDataResult has data. reuseFetch: reuse")
      return {
        statistics: dataGatheringResults,
         userQuestion: state.userQuestion,
          decision: state.decision,
+          keysDontMatch: state.keysDontMatch,
         plannerValidator: {
     ...state.plannerValidator,
         },
@@ -96,14 +100,14 @@ export const plannerServiceWithValidation = async (state: GraphState) => {
      }
 }
 else {
-    console.log("No matching metrics found in the planner response. Returning empty statistics.");
+    console.log("return in PlannerServiceValidation when getDataResult has no data. keysDontMatch: false ");
     console.log("keysDontMatch:", state.keysDontMatch);
     return {
        plannerResponse: state.plannerResponse,
          decision: state.decision,
+             keysDontMatch: true,
       plannerValidator: {
     ...state.plannerValidator,
-    keysDontMatch: false
 }
 }
 }

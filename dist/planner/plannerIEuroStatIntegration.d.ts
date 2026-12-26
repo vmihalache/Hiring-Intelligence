@@ -17,6 +17,7 @@ export declare const plannerServiceWithValidation: (state: GraphState) => Promis
     }[][];
     userQuestion: string[];
     decision: "fetch" | "invalid";
+    keysDontMatch: boolean;
     plannerValidator: {};
     plannerResponse: {
         reuseFetch: string;
@@ -28,7 +29,6 @@ export declare const plannerServiceWithValidation: (state: GraphState) => Promis
             valid?: boolean;
         };
     };
-    keysDontMatch?: never;
 } | {
     plannerResponse: {
         reuseFetch?: "reuse" | "fetch" | "invalid";
@@ -41,10 +41,8 @@ export declare const plannerServiceWithValidation: (state: GraphState) => Promis
         };
     };
     decision: "fetch" | "invalid";
-    plannerValidator: {
-        keysDontMatch: boolean;
-    };
-    keysDontMatch?: never;
+    keysDontMatch: boolean;
+    plannerValidator: {};
     statistics?: never;
     userQuestion?: never;
 }>;

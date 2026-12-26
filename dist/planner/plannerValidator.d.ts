@@ -4,7 +4,6 @@ export declare const plannerService: (state: GraphState) => Promise<{
         numberOfCountries: boolean;
         minimumYear: boolean;
         metricExists: boolean;
-        keysDontMatch: boolean;
     };
     plannerResponse: {
         reuseFetch: "reuse" | "fetch" | "invalid" | undefined;

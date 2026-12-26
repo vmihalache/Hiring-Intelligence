@@ -37,13 +37,7 @@ userQuestion[1]: current user question.
 
 Always extract the countries, metrics and years from userQuestion[1], regardless of whether the questions are identical.
 
-If both questions are the same:
-
-Return "reuse".
-
-Do not request another fetch.
-
-Do not reassess dataset coverage.
+If the current question is identical to the previous question, do not automatically return reuse. Apply the REUSE, FETCH and INVALID rules in this section. Identical wording does not override dataset coverage or existing-statistics availability.
 
 Still populate jsonWithStatisticsData with the countries, metrics and years extracted from the current question.
 
@@ -161,6 +155,10 @@ The three decisions must remain distinct:
 - Neither existing statistics nor catalogue datasets can meaningfully help: invalid.
 
 Return only the required JSON object. Do not include explanatory text outside it.
+
+- Reuse previous data when the current question identifies the same metric, even if it changes other details.
+- If the current question omits the metric, do not silently infer it from the previous question. Return invalid or request clarification. I would ommit request clarification.
+- Reuse is permitted only when existing statistics are present and cover the requested metric, countries and years.
     `
 };
 exports.questionAndJson = {

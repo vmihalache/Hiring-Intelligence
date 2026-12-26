@@ -8,7 +8,7 @@ const httpGateway_1 = require("./httpGateway");
 const agentData_1 = require("./agentData");
 require('dotenv').config();
 function shouldContinue(state) {
-    console.log("Routing decision value:", state.decision);
+    console.log("Routing decision value in shouldContinue :", state.decision);
     return state.decision;
 }
 exports.graphStateChannelsChannels = {
@@ -54,14 +54,14 @@ exports.graphStateChannelsChannels = {
     }
 };
 const basicAgentCall = async (agentMessage, state, agentObject, contentPath, agentProdEndpoint, apiKey) => {
-    console.log(agentProdEndpoint);
-    console.log(agentObject);
+    // console.log(agentProdEndpoint)
+    // console.log(agentObject)
     if (!agentProdEndpoint) {
         throw new Error("Missing agentProdEndpoint in basicAgentCall");
     }
     const endpoint = agentProdEndpoint;
     const agentResponse = await httpGateway_1.httpGateway.fetchData(endpoint, "POST", agentObject, { "x-goog-api-key": apiKey }, apiKey);
-    console.log(agentResponse);
+    console.log("agentResponse after  httpGateway.fetchDatain state Management");
     return agentResponse.json().then(async (data) => {
         console.log("GEMINI RAW DATA:");
         console.dir(data, { depth: null });
@@ -80,9 +80,11 @@ const basicAgentCall = async (agentMessage, state, agentObject, contentPath, age
 exports.basicAgentCall = basicAgentCall;
 async function contextLoader(state, config) {
     if (new Set(state.userQuestion).size === state.userQuestion.length) {
+        console.log("contextLoader, new Set(state.userQuestion).size === state.userQuestion.length. reuseFetch: fetch");
         return {
             userQuestion: state.userQuestion,
-            decision: state.decision,
+            decision: "fetch",
+            keysDontMatch: false,
             plannerResponse: {
                 ...state.plannerResponse,
                 reuseFetch: "fetch",
@@ -91,36 +93,41 @@ async function contextLoader(state, config) {
         };
     }
     else {
+        console.log("contextLoader,  WHERE THIS IS FALSE new Set(state.userQuestion).size === state.userQuestion.length.  keysDontMatch: false");
         return {
             userQuestion: state.userQuestion,
             decision: state.decision,
-            analysis: ""
+            analysis: "",
+            keysDontMatch: false
         };
     }
     ;
 }
 async function writer(state) {
-    console.log("WRITER EXECUTION:", Date.now());
-    console.log("WRITER THREAD:", state.userQuestion);
-    console.log(state.statistics);
-    console.log("writer is being run");
+    console.log("state at the beginning of the writer");
+    // console.log("WRITER EXECUTION:", Date.now());
+    // console.log("WRITER THREAD:", state.userQuestion);
+    // console.log(state.statistics)
+    // console.log("writer is being run")
     agentData_1.qwen2bObject["messages"] = [(0, agentData_1.writerMessage)(state), { role: "user", content: JSON.stringify(state.statistics) }];
     // qwen2bObject["messages"] = [writerMessage, {role: "user", content: userContent(state)}]; 
     console.log(state);
-    console.log(agentData_1.qwen2bObject);
+    // console.log(qwen2bObject)
     if (state.decision === "invalid") {
         const validationReason = state.plannerResponse.jsonWithStatisticsData?.valid === false
             ? state.plannerResponse.jsonWithStatisticsData.reason
             : "";
-        const datasetReason = state.plannerResponse.reuseFetch === "invalid" && state.keysDontMatch === false
+        const datasetReason = state.plannerResponse.reuseFetch === "invalid" &&
+            state.keysDontMatch === true
             ? "keysDontMatch"
             : "";
-        console.log("check writer");
-        console.log("reuseFetch:", state.plannerResponse.reuseFetch);
+        console.log("if state decision is invalid in writer");
+        // console.log("check writer")
+        // console.log("reuseFetch:", state.plannerResponse.reuseFetch);
         console.log("keysDontMatch:", state.keysDontMatch);
-        console.log(validationReason);
-        console.log(datasetReason);
-        console.log(state.plannerResponse.jsonWithStatisticsData.reason);
+        // console.log(validationReason)
+        // console.log(datasetReason)
+        // console.log(state.plannerResponse.jsonWithStatisticsData.reason)
         const reason = [validationReason, datasetReason].filter(Boolean).join(", ");
         throw reason || "Invalid planner response";
     }

@@ -32,14 +32,9 @@ class EuroStatAPI {
             });
             return returnFlatIndex;
         };
-        console.log(years);
+        // console.log(years)
         // const value:number[] = Object.values(response.value)
         const labelOrYears = labels.every(v => v === labels[0]) ? years : labels;
-        console.log("ID:", response.id);
-        console.log("SIZE:", response.size);
-        for (const dimension of response.id) {
-            console.log(dimension, response.dimension[dimension]);
-        }
         const result = {};
         let valueIndex = 0;
         countries.forEach((country, index) => {

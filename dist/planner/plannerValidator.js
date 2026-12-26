@@ -8,20 +8,20 @@ const agentCall_1 = require("./agentCall");
 const words_to_numbers_1 = __importDefault(require("words-to-numbers"));
 // import { plannerServiceWithValidation } from "./plannerIEuroStatIntegration";
 const plannerService = async (state) => {
-    console.log("keysDontMatchTop:", state.keysDontMatch);
+    console.log("keysDontMat At the beginning of plannerService:", state.keysDontMatch);
     const MaximumCountriesSpecification = {
         check: (jsonReturnedByAgent) => {
             const count = jsonReturnedByAgent?.jsonWithStatisticsData?.countries?.length ?? 0;
-            console.log("=== Countries from Agent Response ===");
-            console.log(count);
+            // console.log("=== Countries from Agent Response ===");
+            // console.log(count)
             return count < 3;
         }
     };
     const MinimumYearSpecification = {
         check: (jsonReturnedByAgent) => {
             const rawYears = jsonReturnedByAgent?.jsonWithStatisticsData?.years ?? [];
-            console.log("=== Years from Agent Response ===");
-            console.log(rawYears);
+            // console.log("=== Years from Agent Response ===");
+            // console.log(rawYears);
             function isNumberArray(yearsProp) {
                 return yearsProp.every(item => typeof item === 'number' && !Number.isNaN(item));
             }
@@ -71,7 +71,7 @@ const plannerService = async (state) => {
                 console.log("ago");
                 let agoYear = String((0, words_to_numbers_1.default)(val)).match(/\d+/);
                 if (agoYear) {
-                    console.log(agoYear);
+                    // console.log(agoYear)
                     arr[0] = 2026 - Number(agoYear[0]);
                 }
             }
@@ -80,19 +80,19 @@ const plannerService = async (state) => {
             }
         });
     };
-    console.log("Years after normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
-    console.log("jsonReturnedByAgent");
-    console.log(jsonReturnedByAgent);
-    console.log("Years before normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
+    // console.log("Years after normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
+    // console.log("jsonReturnedByAgent")
+    // console.log(jsonReturnedByAgent)
+    //     console.log("Years before normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
     jsonNormalizer(jsonReturnedByAgent);
-    console.log("Years after normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
+    // console.log("Years after normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
     const plannerValidator = {
         "numberOfCountries": MaximumCountriesSpecification.check(jsonReturnedByAgent),
         "minimumYear": MinimumYearSpecification.check(jsonReturnedByAgent),
         "metricExists": MetricExistsSpecification.check(jsonReturnedByAgent),
-        "keysDontMatch": state.keysDontMatch === true
+        // "keysDontMatch": state.keysDontMatch === true
     };
-    console.log("=== Planner Validator ===");
+    console.log("=== Planner Validator with state.keysDontMatch === true");
     console.log(plannerValidator);
     return {
         plannerValidator,

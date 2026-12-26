@@ -24,7 +24,8 @@ export declare const graphStateChannelsChannels: StateGraphArgs<GraphState>["cha
 export declare const basicAgentCall: (agentMessage: any, state?: Partial<GraphState>, agentObject?: any, contentPath?: (data: any) => string | Promise<string>, agentProdEndpoint?: string, apiKey?: string) => Promise<any>;
 export declare function contextLoader(state: GraphState, config: any): Promise<{
     userQuestion: string[];
-    decision: "reuse" | "fetch" | "invalid";
+    decision: string;
+    keysDontMatch: boolean;
     plannerResponse: {
         reuseFetch: string;
         jsonWithStatisticsData: {
@@ -40,6 +41,7 @@ export declare function contextLoader(state: GraphState, config: any): Promise<{
     userQuestion: string[];
     decision: "reuse" | "fetch" | "invalid";
     analysis: string;
+    keysDontMatch: boolean;
     plannerResponse?: never;
 }>;
 export declare function writer(state: GraphState): Promise<{

@@ -7,7 +7,52 @@ export declare const graphBuilder: StateGraph<unknown, import("./stateManagement
         keysDontMatch: boolean;
     };
     plannerService: Partial<import("./stateManagement").GraphState>;
-    plannerDecision: Partial<import("./stateManagement").GraphState>;
+    plannerDecision: {
+        statistics: never[];
+        decision: "invalid";
+        analysis: string;
+        plannerResponse: {
+            reuseFetch?: "reuse" | "fetch" | "invalid";
+            jsonWithStatisticsData: {
+                countries?: string[];
+                years?: (number | string | number[])[];
+                metrics?: string[];
+                reason?: string;
+                valid?: boolean;
+            };
+        };
+        keysDontMatch: boolean;
+    } | {
+        decision: "fetch";
+        analysis: string;
+        plannerResponse: {
+            reuseFetch?: "reuse" | "fetch" | "invalid";
+            jsonWithStatisticsData: {
+                countries?: string[];
+                years?: (number | string | number[])[];
+                metrics?: string[];
+                reason?: string;
+                valid?: boolean;
+            };
+        };
+        keysDontMatch: boolean;
+        statistics?: never;
+    } | {
+        statistics: Record<string, unknown>[] | Record<string, unknown>[][];
+        decision: "reuse";
+        analysis: string;
+        plannerResponse: {
+            reuseFetch?: "reuse" | "fetch" | "invalid";
+            jsonWithStatisticsData: {
+                countries?: string[];
+                years?: (number | string | number[])[];
+                metrics?: string[];
+                reason?: string;
+                valid?: boolean;
+            };
+        };
+        keysDontMatch: boolean;
+    };
     plannerServiceWithValidation: Partial<import("./stateManagement").GraphState>;
     validationCheckerInitial: {
         plannerResponse: {
@@ -84,7 +129,52 @@ export declare const intelligenceGraph: import("@langchain/langgraph").CompiledS
         keysDontMatch: boolean;
     };
     plannerService: Partial<import("./stateManagement").GraphState>;
-    plannerDecision: Partial<import("./stateManagement").GraphState>;
+    plannerDecision: {
+        statistics: never[];
+        decision: "invalid";
+        analysis: string;
+        plannerResponse: {
+            reuseFetch?: "reuse" | "fetch" | "invalid";
+            jsonWithStatisticsData: {
+                countries?: string[];
+                years?: (number | string | number[])[];
+                metrics?: string[];
+                reason?: string;
+                valid?: boolean;
+            };
+        };
+        keysDontMatch: boolean;
+    } | {
+        decision: "fetch";
+        analysis: string;
+        plannerResponse: {
+            reuseFetch?: "reuse" | "fetch" | "invalid";
+            jsonWithStatisticsData: {
+                countries?: string[];
+                years?: (number | string | number[])[];
+                metrics?: string[];
+                reason?: string;
+                valid?: boolean;
+            };
+        };
+        keysDontMatch: boolean;
+        statistics?: never;
+    } | {
+        statistics: Record<string, unknown>[] | Record<string, unknown>[][];
+        decision: "reuse";
+        analysis: string;
+        plannerResponse: {
+            reuseFetch?: "reuse" | "fetch" | "invalid";
+            jsonWithStatisticsData: {
+                countries?: string[];
+                years?: (number | string | number[])[];
+                metrics?: string[];
+                reason?: string;
+                valid?: boolean;
+            };
+        };
+        keysDontMatch: boolean;
+    };
     plannerServiceWithValidation: Partial<import("./stateManagement").GraphState>;
     validationCheckerInitial: {
         plannerResponse: {

@@ -5,12 +5,12 @@ import type { GraphState } from '../stateManagement';
 // import { plannerServiceWithValidation } from "./plannerIEuroStatIntegration";
 
 export const plannerService = async (state: GraphState) => {
-    console.log("keysDontMatchTop:", state.keysDontMatch);
+    console.log("keysDontMat At the beginning of plannerService:", state.keysDontMatch);
     const MaximumCountriesSpecification = {
     check: (jsonReturnedByAgent:typeof state.plannerResponse | undefined) => {
         const count = jsonReturnedByAgent?.jsonWithStatisticsData?.countries?.length ?? 0;
-        console.log("=== Countries from Agent Response ===");
-        console.log(count)
+        // console.log("=== Countries from Agent Response ===");
+        // console.log(count)
         return count < 3;
     }
 };
@@ -18,8 +18,8 @@ export const plannerService = async (state: GraphState) => {
 const MinimumYearSpecification = {
       check: (jsonReturnedByAgent: typeof state.plannerResponse | undefined) => {
         const rawYears = jsonReturnedByAgent?.jsonWithStatisticsData?.years ?? [];
-        console.log("=== Years from Agent Response ===");
-        console.log(rawYears);
+        // console.log("=== Years from Agent Response ===");
+        // console.log(rawYears);
 
         function isNumberArray(yearsProp: unknown[]): yearsProp is number[] {
             return yearsProp.every(item => typeof item === 'number' && !Number.isNaN(item));
@@ -72,7 +72,7 @@ const MetricExistsSpecification = {
                 console.log("ago")
                 let agoYear = String(wordsToNumbers(val)).match(/\d+/)
                 if (agoYear) {
-                console.log(agoYear)
+                // console.log(agoYear)
                 arr[0] = 2026 - Number(agoYear[0])
             }
         }
@@ -81,20 +81,20 @@ const MetricExistsSpecification = {
             }
         });
     }
-    console.log("Years after normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
-    console.log("jsonReturnedByAgent")
-    console.log(jsonReturnedByAgent)
-        console.log("Years before normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
+    // console.log("Years after normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
+    // console.log("jsonReturnedByAgent")
+    // console.log(jsonReturnedByAgent)
+    //     console.log("Years before normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
     jsonNormalizer(jsonReturnedByAgent)
-    console.log("Years after normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
+    // console.log("Years after normalization:", jsonReturnedByAgent.jsonWithStatisticsData?.years);
 
     const plannerValidator = {
     "numberOfCountries": MaximumCountriesSpecification.check(jsonReturnedByAgent), 
     "minimumYear": MinimumYearSpecification.check(jsonReturnedByAgent), 
     "metricExists": MetricExistsSpecification.check(jsonReturnedByAgent),
-    "keysDontMatch": state.keysDontMatch === true
+    // "keysDontMatch": state.keysDontMatch === true
 }
-    console.log("=== Planner Validator ===");
+    console.log("=== Planner Validator with state.keysDontMatch === true");
     console.log(plannerValidator)
 return {
     plannerValidator,

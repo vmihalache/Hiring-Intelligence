@@ -19,9 +19,9 @@ const messages: Record<string, string> = {
 };
 
 app.post("/mockJson", async (req: Request, res: Response) => {
-  console.log("Received request body:");
-  console.log(req.body);
-  console.log(Object.keys(req.body));
+  // console.log("Received request body:");
+  // console.log(req.body);
+  // console.log(Object.keys(req.body));
 
   let result;
   const accumulatedReasons: string[] = [];
