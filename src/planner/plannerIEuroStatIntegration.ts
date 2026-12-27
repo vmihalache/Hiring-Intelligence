@@ -100,16 +100,19 @@ export const plannerServiceWithValidation = async (state: GraphState) => {
      }
 }
 else {
-    console.log("return in PlannerServiceValidation when getDataResult has no data. keysDontMatch: false ");
-    console.log("keysDontMatch:", state.keysDontMatch);
+    const keysDontMatch = employmentMatches.length === 0 && itMatches.length === 0;
+
+    console.log("return in PlannerServiceValidation when getDataResult has no data");
+    console.log("keysDontMatch:", keysDontMatch);
+
     return {
-       plannerResponse: state.plannerResponse,
-         decision: state.decision,
-             keysDontMatch: true,
-      plannerValidator: {
-    ...state.plannerValidator,
-}
-}
+        plannerResponse: state.plannerResponse,
+        decision: state.decision,
+        keysDontMatch,
+        plannerValidator: {
+            ...state.plannerValidator,
+        }
+    };
 }
 }
 

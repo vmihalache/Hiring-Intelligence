@@ -26,6 +26,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "numbers-from-words": "^0.0.8",
+    "undici": "^8.14.1",
     "uuid": "^14.0.2",
     "words-to-numbers": "^1.5.1"
   }

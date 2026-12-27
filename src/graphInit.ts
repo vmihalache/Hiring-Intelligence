@@ -18,7 +18,7 @@ const messages: Record<string, string> = {
   keysDontMatch: "The metrics you requested do not match the available keywords in our datasets. Please try keyword related to IT or employment",
 };
 
-app.post("/mockJson", async (req: Request, res: Response) => {
+app.post("/userQuestion", async (req: Request, res: Response) => {
   // console.log("Received request body:");
   // console.log(req.body);
   // console.log(Object.keys(req.body));

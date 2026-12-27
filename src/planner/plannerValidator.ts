@@ -5,7 +5,7 @@ import type { GraphState } from '../stateManagement';
 // import { plannerServiceWithValidation } from "./plannerIEuroStatIntegration";
 
 export const plannerService = async (state: GraphState) => {
-    console.log("keysDontMat At the beginning of plannerService:", state.keysDontMatch);
+    console.log(" At the beginning of plannerService:", state.keysDontMatch);
     const MaximumCountriesSpecification = {
     check: (jsonReturnedByAgent:typeof state.plannerResponse | undefined) => {
         const count = jsonReturnedByAgent?.jsonWithStatisticsData?.countries?.length ?? 0;
