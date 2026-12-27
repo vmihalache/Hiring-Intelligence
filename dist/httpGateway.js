@@ -1,35 +1,32 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.httpGateway = void 0;
+const undici_1 = require("undici");
+const dispatcher = new undici_1.Agent({
+    headersTimeout: 45000,
+    bodyTimeout: 60000
+});
 class HttpGateway {
-    constructor() {
-    }
     async fetchData(url, method, requestBody, headersAdded, apiKey) {
         console.log("=== FETCHING ===");
         console.log("URL:", url);
         console.log("METHOD:", method);
         console.log("REQUEST BODY:", requestBody);
         const fetchOptions = {
-            method: method,
+            method,
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${apiKey}`,
                 ...headersAdded
-            }
+            },
+            signal: AbortSignal.timeout(45000),
+            dispatcher,
+            ...(requestBody && { body: JSON.stringify(requestBody) })
         };
-        if (requestBody) {
-            fetchOptions.body = JSON.stringify(requestBody);
-        }
-        let initial = performance.now();
-        // console.log("=== Timer Before ===");
-        const response = await fetch(url, fetchOptions);
-        let final = performance.now();
-        // console.log("=== Timer ===");
-        // console.log(final-initial)
-        // console.log("HTTP response status:", response.json())
+        const response = await (0, undici_1.fetch)(url, fetchOptions);
         if (!response.ok) {
             const errorBody = await response.json();
-            console.log("Groq error:", errorBody);
+            console.log("HTTP error:", errorBody);
             throw new Error(`HTTP error! status: ${response.status}`);
         }
         return response;

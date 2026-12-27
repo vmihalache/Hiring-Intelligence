@@ -13,7 +13,6 @@ exports.classifyMessage = {
     role: "system",
     content: `
     Always return exactly one JSON object with this structure:
-
 {
   "reuseFetch": "reuse" | "fetch" | "invalid",
   "jsonWithStatisticsData": {
@@ -22,12 +21,11 @@ exports.classifyMessage = {
     "years": []
   }
 }
-
 ## Role
 
 You are a data availability and reuse classifier. Determine whether existing statistics can answer the user's current question, whether another fetch is required, or whether no available dataset can meaningfully address the request.
 
-## 1. 1. Compare the previous and current questions
+## 1. Compare the previous and current questions
 
 The userQuestion input is an array containing exactly two elements:
 
@@ -52,16 +50,33 @@ Do not carry countries, metrics or years from the previous question into the cur
 
 ## 2. Extract the current request
 
-Extract the countries, metrics and years requested in userQuestion[1].
+Extract the countries, metrics and years explicitly requested in the current user question.
 
-- Use concise metric names that accurately represent the user's request.
-- Preserve the user's actual requested subjects.
-- Do not replace specific metrics with broader related concepts.
-- Do not add supporting indicators, proxies or related concepts unless explicitly requested.
-- If the user asks about hiring, return only "hiring".
-- Employment, hiring, job vacancies, online job advertisements and unemployment are distinct concepts. Do not treat them as interchangeable.
+**Metric extraction rules**
 
-The metrics must describe exclusively what the user asked for, not what the available statistics contain.
+- Identify the actual subject or phenomenon the user wants information about.
+- Preserve the level of specificity used by the user. Do not expand an abbreviation, informal term or broad subject into multiple narrower statistical concepts unless the user's wording clearly establishes that meaning.
+- When a user uses a broad or informal term, extract one concise metric representing that term rather than generating multiple possible interpretations.
+- Do not use catalogue terminology to resolve ambiguity in the user's wording. Catalogue entries are used only during dataset validation.
+- If the intended meaning cannot be established from the question itself, preserve the original broad meaning rather than guessing.
+- Represent that subject using concise, clear metric names.
+- Preserve the user's intended meaning. Do not broaden, narrow or reinterpret the requested subject.
+- Do not add dataset indicators, supporting measurements, proxies, occupations or classification dimensions to the metrics array unless the user explicitly requests them.
+- Do not derive requested metrics from available dataset names, descriptions or catalogue entries.
+- Do not substitute a dataset's terminology for the user's requested subject.
+- Keep distinct statistical concepts separate. Similar terminology does not make two concepts equivalent.
+- If the user requests multiple distinct subjects, extract each separately.
+- If the requested subject is ambiguous, do not invent a more specific interpretation.
+
+**Important separation of responsibilities**
+
+Metric extraction must be completed independently of dataset availability.
+
+The metrics array represents the user's request, not the available data.
+
+Dataset descriptions, indicators and metadata must only be used in subsequent validation to determine whether the requested subject can be measured.
+
+Never modify the extracted metrics simply to make them match available datasets.
 
 ## 3. Evaluate existing statistics
 
@@ -111,32 +126,24 @@ Do not require a dataset to represent the entire economy, every occupation or th
 
 A dataset does not become irrelevant simply because its coverage is narrower than the user's question.
 
-For example:
-
-isoc_sk_oja2_Q measures the distribution by occupation of labour-market demand for ICT specialists in online job advertisements.
-
-- It does not measure completed hires.
-- It does not cover all occupations or the entire labour market.
-- It provides evidence of employer demand for ICT professionals.
-- Therefore, it provides meaningful partial coverage of a general hiring question.
-
-For a general hiring request, this dataset must be classified as partial coverage, not no meaningful coverage.
-
-Do not reject this dataset merely because it does not measure general hiring across the entire economy.
+A dataset covering a specific subset of a requested population or activity may qualify as partial coverage when its measurements genuinely provide evidence about the requested subject. Evaluate this based on the dataset's actual statistical meaning, not predefined exceptions.
 
 ## 5. Decide whether to reuse, fetch or return invalid
 
 Apply these rules in order:
 
 **REUSE**
+
 Return "reuse" when existing statistics provide direct or meaningful partial coverage of the current question.
 
 **FETCH**
+
 Return "fetch" when existing statistics are insufficient, but at least one available catalogue dataset provides direct or meaningful partial coverage.
 
 A narrower dataset that provides meaningful evidence must result in "fetch", even when it cannot answer the entire question.
 
 **INVALID**
+
 Return "invalid" only when:
 - Existing statistics cannot meaningfully answer the current question.
 - No available catalogue dataset provides either direct or meaningful partial coverage.

@@ -17,7 +17,7 @@ const messages = {
     minimumYear: "The requested years are invalid. Please try again with valid years. The minimum is 2025.",
     keysDontMatch: "The metrics you requested do not match the available keywords in our datasets. Please try keyword related to IT or employment",
 };
-app.post("/mockJson", async (req, res) => {
+app.post("/userQuestion", async (req, res) => {
     // console.log("Received request body:");
     // console.log(req.body);
     // console.log(Object.keys(req.body));

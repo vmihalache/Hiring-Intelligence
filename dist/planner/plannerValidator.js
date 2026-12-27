@@ -8,7 +8,7 @@ const agentCall_1 = require("./agentCall");
 const words_to_numbers_1 = __importDefault(require("words-to-numbers"));
 // import { plannerServiceWithValidation } from "./plannerIEuroStatIntegration";
 const plannerService = async (state) => {
-    console.log("keysDontMat At the beginning of plannerService:", state.keysDontMatch);
+    console.log(" At the beginning of plannerService:", state.keysDontMatch);
     const MaximumCountriesSpecification = {
         check: (jsonReturnedByAgent) => {
             const count = jsonReturnedByAgent?.jsonWithStatisticsData?.countries?.length ?? 0;

@@ -85,12 +85,13 @@ const plannerServiceWithValidation = async (state) => {
         };
     }
     else {
-        console.log("return in PlannerServiceValidation when getDataResult has no data. keysDontMatch: false ");
-        console.log("keysDontMatch:", state.keysDontMatch);
+        const keysDontMatch = employmentMatches.length === 0 && itMatches.length === 0;
+        console.log("return in PlannerServiceValidation when getDataResult has no data");
+        console.log("keysDontMatch:", keysDontMatch);
         return {
             plannerResponse: state.plannerResponse,
             decision: state.decision,
-            keysDontMatch: true,
+            keysDontMatch,
             plannerValidator: {
                 ...state.plannerValidator,
             }
