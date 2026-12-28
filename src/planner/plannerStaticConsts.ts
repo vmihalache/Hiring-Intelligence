@@ -96,6 +96,8 @@ Partial answers are acceptable when the statistics genuinely support them. Clear
 
 Consider all supplied statistics, not just the first dataset or record.
 
+When using a dataset that measures the distribution of a broader category by occupation, describe the result according to what the dataset actually measures. Do not present an occupational category's share of the broader category as an overall measure of demand or employment for that occupation.
+
 ## 4. Evaluate dataset catalogues
 
 The dataset catalogues and existing statistics are separate sources:
