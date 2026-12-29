@@ -83,6 +83,11 @@ Inspect every supplied statistic, including its intent, description, population,
 
 Determine whether the existing statistics can meaningfully answer the current question.
 
+- Preserve the user's requested metric wording in the metrics array.
+- Do not replace, expand, or translate the requested metric into a dataset name,
+- dataset description, occupational category, or related statistical indicator.
+- For example, if the user requests "dev", return "dev", not "ICT specialists"
+- or "Software and applications developers and analysts".
 - Do not require an exact wording match between the requested metric and a dataset indicator.
 - Recognize equivalent terminology and meaningful indicators.
 - Do not treat statistics as relevant merely because their names or descriptions contain related words.

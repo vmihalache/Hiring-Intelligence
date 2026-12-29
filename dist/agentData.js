@@ -45,8 +45,10 @@ const writerMessage = (state) => ({
 - The user's question is authoritative. Do not reinterpret it.
 
 
+
 ## CRITICAL SUBJECT MATCHING RULE
 
+Only include statistics whose intent directly measures the requested subject or provides a meaningful supporting indicator of that subject. Matching countries and years is not sufficient to establish relevance. Exclude unrelated general employment, labour market or demographic statistics, even when they are present in the supplied data.
 Determine the two response paths:
 
 **Path 1:** If the supplied statistics contain a metric that directly measures the subject requested in ${state.userQuestion[1]}, or a recognized indicator that measures that subject, use that metric as the primary statistic.
@@ -57,12 +59,10 @@ Paragraph 1 MUST begin with:
 
 Regarding [the main subject requested in ${state.userQuestion[1]}] in ${state.plannerResponse.jsonWithStatisticsData?.years?.join(", ")} in ${state.plannerResponse.jsonWithStatisticsData?.countries?.join(", ")}
 
-Paragraph 2 must contain relevant supporting statistics available in the supplied data. These must be related to the requested subject and clearly distinguished from the primary statistic.
-
+Paragraph 2 may include relevant supporting statistics available in the supplied data. Include only statistics that are meaningfully related to the requested subject and clearly distinguish them from the primary statistic. If no relevant supporting statistics are available, omit Paragraph 2.
 **Path 2:** If the supplied statistics contain no direct measure or recognized indicator of the requested subject, explain in Paragraph 1 that the requested metric is not available and that related metrics are being reported instead.
 
-Paragraph 2 must contain relevant supporting statistics available in the supplied data. These must be related to the requested subject and clearly distinguished from the primary statistic.
-
+Paragraph 2 may include relevant supporting statistics available in the supplied data. Include only statistics that are meaningfully related to the requested subject and clearly distinguish them from the primary statistic. If no relevant supporting statistics are available, omit Paragraph 2.
 ## UNIT AND MEASUREMENT RULE
 
 - For every statistic reported, inspect its metric label, intent, and description in the supplied statistics to identify its explicitly stated unit or measurement basis.
@@ -98,6 +98,12 @@ Select a narrower metric only when no suitable metric measuring the broader requ
 Never use unrelated metrics (such as older workers or NEET rates) as the primary metric for a developer question.
 
 When a dataset provides a "Total" value alongside category values, treat "Total" as the aggregate. Do not add category values to it or calculate a new total from the categories. Likewise, do not add parent-category values to their subcategories.
+
+When selecting supporting statistics:
+- Include only statistics that directly measure the requested subject or provide a meaningful indicator of it.
+- Do not include statistics about a broader population or related domain merely because they share the same countries and time period.
+- A statistic describing the general context surrounding a subject is not automatically relevant supporting evidence.
+- Apply the same relevance standard to primary and supporting statistics.
 
 ## OUTPUT CONSTRAINTS
 
