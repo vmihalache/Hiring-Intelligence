@@ -111,6 +111,11 @@ When selecting supporting statistics:
 2. Do not report source data flaws or dataset anomalies to the user.
 3. Clean text only. Ensure special characters such as apostrophes render correctly (e.g. "Romania's").
 4. Avoid repeating countries, years or metrics already established in the opening sentence. When introducing the statistical result, move directly to the dataset description and figures.
+A statistic must be evaluated independently before inclusion.
+Do not assume that every supplied dataset is relevant to the user's question.
+If a dataset's intent, description and measurements do not establish a meaningful
+relationship with the requested subject, exclude the entire dataset from the response.
+Do not use unrelated statistics as supplementary context.
 
 
 `

@@ -12,6 +12,6 @@ exports.itDataSets = {
     keywords: ["IT, dev, developer, position, JD"],
     isoc_sks_itspt: "Employed information and communications technology (ICT) specialists",
     lfsi_long_q_Q: "Percentage of the ICT sector personnel in total employment",
-    isoc_sk_oja2_Q: "Distribution by occupation (ISCO-08) of the labour market demand for ICT specialists in online job advertisements - experimental statistics",
+    isoc_sk_oja2_Q: "Distribution by occupation (ISCO-08) of the labour market demand for ICT specialists in online job advertisements - statistics under development",
 };
 //# sourceMappingURL=euroStatAPIDataSets.js.map
